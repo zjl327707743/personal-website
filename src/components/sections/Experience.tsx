@@ -5,13 +5,13 @@ import { motion, useInView } from "framer-motion";
 import { Briefcase } from "lucide-react";
 import { SectionWrapper } from "@/components/ui/SectionWrapper";
 import { SectionHeader } from "@/components/ui/SectionHeader";
-import { personalInfo } from "@/lib/data";
+import type { ExperienceItem } from "@/lib/types";
 
 function TimelineItem({
   item,
   index,
 }: {
-  item: (typeof personalInfo.experience)[number];
+  item: ExperienceItem;
   index: number;
 }) {
   const ref = useRef(null);
@@ -53,7 +53,7 @@ function TimelineItem({
   );
 }
 
-export function Experience() {
+export function Experience({ experience }: { experience: ExperienceItem[] }) {
   return (
     <SectionWrapper id="experience" className="px-6">
       <div className="mx-auto max-w-3xl">
@@ -70,7 +70,7 @@ export function Experience() {
             </div>
             <span className="text-sm font-medium text-zinc-400">Career Timeline</span>
           </div>
-          {personalInfo.experience.map((item, index) => (
+          {experience.map((item, index) => (
             <TimelineItem key={item.company} item={item} index={index} />
           ))}
         </div>

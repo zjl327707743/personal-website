@@ -3,9 +3,9 @@
 import { motion } from "framer-motion";
 import { SectionWrapper } from "@/components/ui/SectionWrapper";
 import { SectionHeader } from "@/components/ui/SectionHeader";
-import { personalInfo } from "@/lib/data";
+import type { Skill } from "@/lib/types";
 
-export function Skills() {
+export function Skills({ skills }: { skills: Skill[] }) {
   return (
     <SectionWrapper id="skills" className="px-6">
       <div className="mx-auto max-w-6xl">
@@ -15,7 +15,7 @@ export function Skills() {
         />
 
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
-          {personalInfo.skills.map((skill, index) => (
+          {skills.map((skill, index) => (
             <motion.div
               key={skill.name}
               initial={{ opacity: 0, y: 20 }}

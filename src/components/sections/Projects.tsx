@@ -6,9 +6,9 @@ import { GithubIcon } from "@/components/ui/SocialIcons";
 import { Card } from "@/components/ui/Card";
 import { SectionWrapper } from "@/components/ui/SectionWrapper";
 import { SectionHeader } from "@/components/ui/SectionHeader";
-import { personalInfo } from "@/lib/data";
+import type { Project } from "@/lib/types";
 
-export function Projects() {
+export function Projects({ projects }: { projects: Project[] }) {
   return (
     <SectionWrapper id="projects" className="px-6">
       <div className="mx-auto max-w-6xl">
@@ -18,7 +18,7 @@ export function Projects() {
         />
 
         <div className="grid gap-6 md:grid-cols-2">
-          {personalInfo.projects.map((project, index) => (
+          {projects.map((project, index) => (
             <motion.div
               key={project.title}
               initial={{ opacity: 0, y: 30 }}

@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import { Code2, Sparkles, Zap } from "lucide-react";
 import { SectionWrapper } from "@/components/ui/SectionWrapper";
 import { SectionHeader } from "@/components/ui/SectionHeader";
-import { personalInfo } from "@/lib/data";
+import type { Profile } from "@/lib/types";
 
 const highlights = [
   {
@@ -24,7 +24,7 @@ const highlights = [
   },
 ];
 
-export function About() {
+export function About({ profile }: { profile: Profile }) {
   return (
     <SectionWrapper id="about" className="px-6">
       <div className="mx-auto max-w-6xl">
@@ -45,7 +45,7 @@ export function About() {
             <div className="relative rounded-2xl border border-zinc-800/50 bg-zinc-900/30 p-8 backdrop-blur-xl">
               <div className="absolute -top-px left-8 right-8 h-px bg-gradient-to-r from-indigo-500/50 via-cyan-500/50 to-transparent" />
               <p className="text-base leading-relaxed text-zinc-300 sm:text-lg">
-                {personalInfo.description}
+                {profile.description}
               </p>
               <div className="mt-6 flex items-center gap-3 text-sm text-zinc-500">
                 <span className="inline-block h-2 w-2 rounded-full bg-green-500" />

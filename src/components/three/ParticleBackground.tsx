@@ -1,8 +1,13 @@
 "use client";
 
-import { useRef, useMemo, useEffect, useState } from "react";
+import { useRef, useMemo, useEffect } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import * as THREE from "three";
+
+function seededRandom(seed: number) {
+  const value = Math.sin(seed * 12.9898) * 43758.5453;
+  return value - Math.floor(value);
+}
 
 function Particles({ count = 2000 }: { count?: number }) {
   const meshRef = useRef<THREE.Points>(null);
@@ -21,15 +26,15 @@ function Particles({ count = 2000 }: { count?: number }) {
     const pos = new Float32Array(count * 3);
     const col = new Float32Array(count * 3);
     for (let i = 0; i < count; i++) {
-      const radius = 8 + Math.random() * 12;
-      const theta = Math.random() * Math.PI * 2;
-      const phi = Math.acos(2 * Math.random() - 1);
+      const radius = 8 + seededRandom(i + 1) * 12;
+      const theta = seededRandom(i + 2) * Math.PI * 2;
+      const phi = Math.acos(2 * seededRandom(i + 3) - 1);
 
       pos[i * 3] = radius * Math.sin(phi) * Math.cos(theta);
       pos[i * 3 + 1] = radius * Math.sin(phi) * Math.sin(theta);
       pos[i * 3 + 2] = radius * Math.cos(phi);
 
-      const t = Math.random();
+      const t = seededRandom(i + 4);
       col[i * 3] = 0.4 + t * 0.3; // R
       col[i * 3 + 1] = 0.4 + t * 0.3; // G
       col[i * 3 + 2] = 0.8 + t * 0.2; // B
@@ -88,14 +93,14 @@ function FloatingOrbs() {
     () =>
       Array.from({ length: orbCount }, (_, i) => ({
         position: [
-          (Math.random() - 0.5) * 15,
-          (Math.random() - 0.5) * 10,
-          (Math.random() - 0.5) * 10 - 5,
+          (seededRandom(i + 20) - 0.5) * 15,
+          (seededRandom(i + 30) - 0.5) * 10,
+          (seededRandom(i + 40) - 0.5) * 10 - 5,
         ] as [number, number, number],
         color: i % 2 === 0 ? "#6366f1" : "#06b6d4",
-        size: 0.4 + Math.random() * 0.4,
-        speed: 0.2 + Math.random() * 0.3,
-        offset: Math.random() * Math.PI * 2,
+        size: 0.4 + seededRandom(i + 50) * 0.4,
+        speed: 0.2 + seededRandom(i + 60) * 0.3,
+        offset: seededRandom(i + 70) * Math.PI * 2,
       })),
     []
   );

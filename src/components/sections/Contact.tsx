@@ -7,24 +7,44 @@ import { GithubIcon, LinkedinIcon, TwitterIcon } from "@/components/ui/SocialIco
 import { SectionWrapper } from "@/components/ui/SectionWrapper";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { Button } from "@/components/ui/Button";
-import { personalInfo } from "@/lib/data";
+import type { Profile } from "@/lib/types";
 
-const contactInfo = [
-  { icon: Mail, label: "Email", value: personalInfo.email },
-  { icon: MapPin, label: "Location", value: personalInfo.location },
-];
-
-export function Contact() {
+export function Contact({ profile }: { profile: Profile }) {
+  const contactInfo = [
+    { icon: Mail, label: "Email", value: profile.email },
+    { icon: MapPin, label: "Location", value: profile.location },
+  ];
   const [formState, setFormState] = useState({
     name: "",
     email: "",
     message: "",
   });
+  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
+  const [feedback, setFeedback] = useState("");
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    // Handle form submission - could integrate with a form service
-    alert("Form submission coming soon! For now, reach out via email.");
+    setStatus("sending");
+    setFeedback("");
+
+    const response = await fetch("/api/contact", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(formState),
+    });
+    const payload = (await response.json()) as { message?: string; error?: string };
+
+    if (!response.ok) {
+      setStatus("error");
+      setFeedback(payload.error ?? "Unable to send your message right now.");
+      return;
+    }
+
+    setStatus("sent");
+    setFeedback(payload.message ?? "Thanks. Your message has been received.");
+    setFormState({ name: "", email: "", message: "" });
   };
 
   return (
@@ -72,9 +92,9 @@ export function Contact() {
             </div>
             <div className="mt-4 flex gap-3">
               {[
-                { icon: GithubIcon, href: personalInfo.socials.github },
-                { icon: LinkedinIcon, href: personalInfo.socials.linkedin },
-                { icon: TwitterIcon, href: personalInfo.socials.twitter },
+                { icon: GithubIcon, href: profile.socials.github },
+                { icon: LinkedinIcon, href: profile.socials.linkedin },
+                { icon: TwitterIcon, href: profile.socials.twitter },
               ].map((social) => (
                 <a
                   key={social.href}
@@ -165,11 +185,21 @@ export function Contact() {
                     variant="primary"
                     size="lg"
                     className="w-full"
+                    disabled={status === "sending"}
                   >
                     <Send size={16} />
-                    Send Message
+                    {status === "sending" ? "Sending..." : "Send Message"}
                   </Button>
                 </motion.div>
+                {feedback ? (
+                  <p
+                    className={`text-sm ${
+                      status === "error" ? "text-red-400" : "text-green-400"
+                    }`}
+                  >
+                    {feedback}
+                  </p>
+                ) : null}
               </div>
             </form>
           </motion.div>

@@ -1,20 +1,15 @@
-"use client";
-
-import { motion } from "framer-motion";
 import { ParticleBackground } from "@/components/three/ParticleBackground";
-import { personalInfo } from "@/lib/data";
+import { getProfile } from "@/lib/content";
 
-export default function AboutPage() {
+export default async function AboutPage() {
+  const profile = await getProfile();
+
   return (
     <>
       <ParticleBackground />
       <div className="relative z-10 px-6 pt-32 pb-24">
         <div className="mx-auto max-w-4xl">
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-          >
+          <div>
             <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
               <span className="bg-gradient-to-r from-indigo-400 via-cyan-400 to-indigo-300 bg-clip-text text-transparent">
                 About Me
@@ -23,17 +18,12 @@ export default function AboutPage() {
             <p className="mt-4 text-lg text-zinc-400">
               Learn more about my background, interests, and what drives me.
             </p>
-          </motion.div>
+          </div>
 
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.2 }}
-            className="mt-12 space-y-8"
-          >
+          <div className="mt-12 space-y-8">
             <div className="rounded-2xl border border-zinc-800/50 bg-zinc-900/30 p-8 backdrop-blur-xl">
               <p className="text-base leading-relaxed text-zinc-300 sm:text-lg">
-                {personalInfo.description}
+                {profile.description}
               </p>
             </div>
 
@@ -78,7 +68,7 @@ export default function AboutPage() {
                 </ul>
               </div>
             </div>
-          </motion.div>
+          </div>
         </div>
       </div>
     </>

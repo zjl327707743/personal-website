@@ -2,25 +2,20 @@
 
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { ArrowDown, ChevronDown } from "lucide-react";
-import { personalInfo } from "@/lib/data";
+import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import type { Profile } from "@/lib/types";
 
-export function Hero() {
+export function Hero({ profile }: { profile: Profile }) {
   const [titleIndex, setTitleIndex] = useState(0);
-  const titles = [
-    "Full-Stack Developer",
-    "UI/UX Enthusiast",
-    "Open Source Contributor",
-    "Tech Innovator",
-  ];
+  const titles = profile.rotatingTitles;
 
   useEffect(() => {
     const interval = setInterval(() => {
       setTitleIndex((prev) => (prev + 1) % titles.length);
     }, 3000);
     return () => clearInterval(interval);
-  }, []);
+  }, [titles.length]);
 
   const containerVariants = {
     hidden: { opacity: 0 },
@@ -61,7 +56,7 @@ export function Hero() {
           className="text-5xl font-bold leading-tight tracking-tight sm:text-6xl md:text-7xl lg:text-8xl"
         >
           <span className="bg-gradient-to-r from-zinc-100 via-indigo-300 to-cyan-300 bg-clip-text text-transparent">
-            {personalInfo.name}
+            {profile.name}
           </span>
         </motion.h1>
 
@@ -84,7 +79,7 @@ export function Hero() {
           variants={itemVariants}
           className="mt-6 max-w-xl text-base leading-relaxed text-zinc-500 sm:text-lg"
         >
-          {personalInfo.subtitle}
+          {profile.subtitle}
         </motion.p>
 
         {/* CTA Buttons */}
