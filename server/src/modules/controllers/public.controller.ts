@@ -1,0 +1,121 @@
+import { Body, Controller, Get, Inject, Param, Post, Query } from "@nestjs/common";
+import { ContentService } from "../services/content.service";
+import { ResponseService } from "../services/response.service";
+
+@Controller("public")
+export class PublicController {
+  constructor(
+    @Inject(ContentService)
+    private readonly content: ContentService,
+    @Inject(ResponseService)
+    private readonly response: ResponseService,
+  ) {}
+
+  @Get("health")
+  health() {
+    return this.response.ok({ ok: true, service: "personal-website-v2", timestamp: new Date().toISOString() });
+  }
+
+  @Get("profile")
+  async profile() {
+    return this.response.ok(await this.content.profile());
+  }
+
+  @Get("posts")
+  async posts(@Query() query: Record<string, string | undefined>) {
+    const result = await this.content.listPosts(query);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return this.response.page(result.data as any, result.pagination);
+  }
+
+  @Get("posts/:slug")
+  async post(@Param("slug") slug: string) {
+    return this.response.ok(await this.content.getPost(slug));
+  }
+
+  @Post("posts/:slug/like")
+  async likePost(@Param("slug") slug: string) {
+    return this.response.ok(await this.content.likePost(slug));
+  }
+
+  @Get("projects")
+  async projects(@Query() query: Record<string, string | undefined>) {
+    return this.response.ok(await this.content.listProjects(query));
+  }
+
+  @Get("projects/:slug")
+  async project(@Param("slug") slug: string) {
+    return this.response.ok(await this.content.getProject(slug));
+  }
+
+  @Get("comments")
+  async comments(@Query("postId") postId: string) {
+    return this.response.ok(await this.content.commentsForPost(postId));
+  }
+
+  @Post("comments")
+  async createComment(@Body() body: Record<string, string | null>) {
+    return this.response.ok(await this.content.createComment(body), "评论已提交，审核后可见");
+  }
+
+  @Get("messages")
+  async messages() {
+    return this.response.ok(await this.content.messagesList());
+  }
+
+  @Post("messages")
+  async createMessage(@Body() body: Record<string, string>) {
+    return this.response.ok(await this.content.createMessage(body), "留言已提交，审核后可见");
+  }
+
+  @Post("contact")
+  async contact(@Body() body: Record<string, string>) {
+    await this.content.createContact(body);
+    return this.response.ok({ ok: true }, "联系表单已提交，我会尽快回复");
+  }
+
+  @Post("subscribers")
+  async subscribers(@Body("email") email: string) {
+    return this.response.ok(await this.content.createSubscriber(email));
+  }
+
+  @Get("subscribers/confirm/:token")
+  async confirm(@Param("token") token: string) {
+    return this.response.ok(await this.content.confirmSubscriber(token));
+  }
+
+  @Get("subscribers/unsubscribe/:token")
+  async unsubscribe(@Param("token") token: string) {
+    return this.response.ok(await this.content.unsubscribeSubscriber(token));
+  }
+
+  @Get("categories")
+  async categories() {
+    return this.response.ok(await this.content.categories());
+  }
+
+  @Get("tags")
+  async tags() {
+    return this.response.ok(await this.content.tags());
+  }
+
+  @Get("stats")
+  async stats() {
+    return this.response.ok(await this.content.stats());
+  }
+
+  @Get("search")
+  async search(@Query("q") q: string) {
+    return this.response.ok(await this.content.search(q));
+  }
+
+  @Post("track-view")
+  async trackView(@Body() body: Record<string, string>) {
+    return this.response.ok(await this.content.trackView(body));
+  }
+
+  @Get("friend-links")
+  async friendLinks() {
+    return this.response.ok(await this.content.friendLinks());
+  }
+}

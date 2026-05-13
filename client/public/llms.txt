@@ -1,0 +1,23 @@
+# Carlo Zhao
+
+Carlo Zhao — 个人品牌数字平台 V2.0，包含内容创作、项目展示、专业背书、社交互动、RSS、结构化 API 与后台 CMS。
+
+## Core Routes
+
+- /
+- /about
+- /blog
+- /projects
+- /guestbook
+- /stats
+- /contact
+- /admin
+
+## Public API
+
+- /api/public/profile
+- /api/public/posts
+- /api/public/projects
+- /api/public/comments
+- /api/public/messages
+- /api/public/stats

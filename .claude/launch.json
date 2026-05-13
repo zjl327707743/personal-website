@@ -1,0 +1,19 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "Frontend Dev",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev"],
+      "port": 5173,
+      "cwd": "${workspaceFolder}/client"
+    },
+    {
+      "name": "Backend Dev",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["dist/main.js"],
+      "port": 3001,
+      "cwd": "${workspaceFolder}/server"
+    }
+  ]
+}

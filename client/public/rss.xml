@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<rss version="2.0">
+  <channel>
+    <title>Carlo Zhao</title>
+    <description>个人品牌数字平台 V2.0</description>
+    <link>https://carlozhao.dev</link>
+    <item>
+      <title>个人网站 V2.0 的全栈架构复盘</title>
+      <link>https://carlozhao.dev/blog/personal-website-v2-architecture</link>
+      <description>从 Vite React 到 NestJS、PostgreSQL、Redis、Docker 的完整架构拆解。</description>
+      <pubDate>Tue, 12 May 2026 00:00:00 GMT</pubDate>
+    </item>
+  </channel>
+</rss>

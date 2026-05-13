@@ -1,0 +1,16 @@
+{
+  "version": "https://jsonfeed.org/version/1.1",
+  "title": "Carlo Zhao",
+  "home_page_url": "https://carlozhao.dev",
+  "feed_url": "https://carlozhao.dev/feed.json",
+  "description": "个人品牌数字平台 V2.0",
+  "items": [
+    {
+      "id": "https://carlozhao.dev/blog/personal-website-v2-architecture",
+      "url": "https://carlozhao.dev/blog/personal-website-v2-architecture",
+      "title": "个人网站 V2.0 的全栈架构复盘",
+      "content_text": "从 Vite React 到 NestJS、PostgreSQL、Redis、Docker 的完整架构拆解。",
+      "date_published": "2026-05-12T00:00:00.000Z"
+    }
+  ]
+}
