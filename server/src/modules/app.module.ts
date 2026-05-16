@@ -6,6 +6,7 @@ import { AdminController } from "./controllers/admin.controller";
 import { AuthController } from "./controllers/auth.controller";
 import { PublicController } from "./controllers/public.controller";
 import { ContentService } from "./services/content.service";
+import { RateLimitService } from "./services/rate-limit.service";
 import { ResponseService } from "./services/response.service";
 
 @Module({
@@ -19,6 +20,6 @@ import { ResponseService } from "./services/response.service";
     }),
   ],
   controllers: [AuthController, PublicController, AdminController],
-  providers: [ContentService, ResponseService],
+  providers: [ContentService, RateLimitService, ResponseService],
 })
 export class AppModule {}

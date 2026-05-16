@@ -1,16 +1,39 @@
 # Personal Website
 
-Carlo Zhao's personal website built with Next.js App Router, React, Tailwind CSS, Three.js, and a backend-for-frontend layer.
+Carlo Zhao's personal website built as a Vite React SPA plus a NestJS API service, backed by PostgreSQL through Prisma.
+
+## V2.0 Upgrade
+
+Personal Website V2.0 is implemented as a front-end/back-end separated architecture:
+
+- `client/`: Vite + React 19 + Tailwind CSS v4 SPA for public pages and admin CMS.
+- `server/`: NestJS + Prisma API service with PostgreSQL schema and Redis-backed rate limiting.
+- `docker-compose.dev.yml`: local PostgreSQL 16 + Redis 7 infrastructure.
+- `docker-compose.prod.yml` + `nginx/nginx.conf`: independent server production deployment.
+
+V2.0 commands:
+
+```bash
+npm install
+npm run build:server
+npm run build:client
+npm run build
+```
+
+Delivery docs:
+
+- `docs/自检报告-v2.0.md`
+- `docs/部署手册-v2.0.md`
 
 ## Backend Features
 
-- Server-side content repository for profile, projects, experience, skills, and writing.
-- Public API endpoints under `/api/profile`, `/api/projects`, `/api/posts`, and `/api/contact`.
-- Validated contact form with local console fallback and optional Resend email delivery.
-- RSS feed, JSON Feed, sitemap, robots, `llms.txt`, and health check routes.
-- Server-rendered pages that pass typed data into focused client components.
+- Public API and admin CMS endpoints under `/api`.
+- Prisma models for profile, projects, posts, comments, messages, subscribers, analytics, and site config.
+- Redis-backed rate limiting for login and public write endpoints, with in-memory fallback.
+- Static RSS feed, JSON Feed, sitemap, robots, and `llms.txt` files served by the Vite app.
+- Nginx serves the SPA and reverse proxies API requests to the NestJS service.
 
-See [docs/backend-architecture.md](docs/backend-architecture.md) for the architecture and production environment variables.
+See `docs/部署手册-v2.0.md` for deployment and backup instructions.
 
 ## Getting Started
 
@@ -20,7 +43,7 @@ Run the development server:
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:5173](http://localhost:5173) with your browser to see the result.
 
 ## Quality Checks
 
@@ -31,19 +54,22 @@ npm run build
 
 ## Environment Variables
 
-Optional production variables:
+Production variables:
 
-- `NEXT_PUBLIC_SITE_URL`
+- `DB_USER`
+- `DB_PASSWORD`
+- `REDIS_PASSWORD`
+- `JWT_SECRET`
+- `JWT_REFRESH_SECRET`
+- `FRONTEND_URL`
 - `RESEND_API_KEY`
 - `CONTACT_TO_EMAIL`
 - `CONTACT_FROM_EMAIL`
 
-Without `RESEND_API_KEY`, contact submissions are validated and logged by the server.
-
-## Deploy on Vercel
-
-Deploy with the Vercel Git integration or CLI:
+## Production Backup
 
 ```bash
-vercel --prod
+npm run backup:prod
 ```
+
+The backup script creates PostgreSQL dumps and uploads archives under `backups/`, then removes files older than 14 days by default.

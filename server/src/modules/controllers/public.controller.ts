@@ -1,12 +1,30 @@
-import { Body, Controller, Get, Inject, Param, Post, Query } from "@nestjs/common";
+import { Body, Controller, Get, Inject, Param, Post, Query, Req } from "@nestjs/common";
 import { ContentService } from "../services/content.service";
+import { RateLimitService } from "../services/rate-limit.service";
 import { ResponseService } from "../services/response.service";
+
+interface RequestLike {
+  ip?: string;
+  headers?: Record<string, string | string[] | undefined>;
+  socket?: { remoteAddress?: string };
+}
+
+function clientKey(req: RequestLike) {
+  const forwardedFor = req.headers?.["x-forwarded-for"];
+  const realIp = req.headers?.["x-real-ip"];
+  const raw = Array.isArray(forwardedFor)
+    ? forwardedFor[0]
+    : forwardedFor?.split(",")[0] ?? (Array.isArray(realIp) ? realIp[0] : realIp) ?? req.ip ?? req.socket?.remoteAddress ?? "unknown";
+  return raw.replace(/[^a-zA-Z0-9:._-]/g, "").slice(0, 80) || "unknown";
+}
 
 @Controller("public")
 export class PublicController {
   constructor(
     @Inject(ContentService)
     private readonly content: ContentService,
+    @Inject(RateLimitService)
+    private readonly rateLimit: RateLimitService,
     @Inject(ResponseService)
     private readonly response: ResponseService,
   ) {}
@@ -34,7 +52,8 @@ export class PublicController {
   }
 
   @Post("posts/:slug/like")
-  async likePost(@Param("slug") slug: string) {
+  async likePost(@Param("slug") slug: string, @Req() req: RequestLike) {
+    await this.rateLimit.assertWithinLimit(`public:like:${clientKey(req)}:${slug}`, 30, 60);
     return this.response.ok(await this.content.likePost(slug));
   }
 
@@ -54,7 +73,8 @@ export class PublicController {
   }
 
   @Post("comments")
-  async createComment(@Body() body: Record<string, string | null>) {
+  async createComment(@Body() body: Record<string, string | null>, @Req() req: RequestLike) {
+    await this.rateLimit.assertWithinLimit(`public:comment:${clientKey(req)}`, 5, 60);
     return this.response.ok(await this.content.createComment(body), "评论已提交，审核后可见");
   }
 
@@ -64,18 +84,21 @@ export class PublicController {
   }
 
   @Post("messages")
-  async createMessage(@Body() body: Record<string, string>) {
+  async createMessage(@Body() body: Record<string, string>, @Req() req: RequestLike) {
+    await this.rateLimit.assertWithinLimit(`public:message:${clientKey(req)}`, 5, 60);
     return this.response.ok(await this.content.createMessage(body), "留言已提交，审核后可见");
   }
 
   @Post("contact")
-  async contact(@Body() body: Record<string, string>) {
+  async contact(@Body() body: Record<string, string>, @Req() req: RequestLike) {
+    await this.rateLimit.assertWithinLimit(`public:contact:${clientKey(req)}`, 3, 300);
     await this.content.createContact(body);
     return this.response.ok({ ok: true }, "联系表单已提交，我会尽快回复");
   }
 
   @Post("subscribers")
-  async subscribers(@Body("email") email: string) {
+  async subscribers(@Body("email") email: string, @Req() req: RequestLike) {
+    await this.rateLimit.assertWithinLimit(`public:subscriber:${clientKey(req)}`, 3, 300);
     return this.response.ok(await this.content.createSubscriber(email));
   }
 
@@ -110,7 +133,8 @@ export class PublicController {
   }
 
   @Post("track-view")
-  async trackView(@Body() body: Record<string, string>) {
+  async trackView(@Body() body: Record<string, string>, @Req() req: RequestLike) {
+    await this.rateLimit.assertWithinLimit(`public:track-view:${clientKey(req)}`, 120, 60);
     return this.response.ok(await this.content.trackView(body));
   }
 
