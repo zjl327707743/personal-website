@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, UnauthorizedException } from "@nestjs/common";
+import { Inject, Injectable, NotFoundException, UnauthorizedException } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
 import { PrismaService } from "../../prisma/prisma.service";
 import bcrypt from "bcryptjs";
@@ -82,7 +82,9 @@ export class ContentService {
   private mockRefreshTokens: Array<{ token: string; expiresAt: Date; revokedAt: Date | null }> = [];
 
   constructor(
+    @Inject(PrismaService)
     private readonly prisma: PrismaService,
+    @Inject(JwtService)
     private readonly jwt: JwtService,
   ) {}
 
