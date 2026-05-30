@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Inject, Param, Patch, Post, Query, UseGuards } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Inject, Param, Patch, Post, Query, Req, UseGuards } from "@nestjs/common";
 import { JwtAuthGuard } from "../guards/jwt-auth.guard";
 import { ContentService } from "../services/content.service";
 import { ResponseService } from "../services/response.service";
@@ -35,8 +35,8 @@ export class AdminController {
   }
 
   @Post("posts")
-  async createPost(@Body() body: Record<string, unknown>) {
-    return this.response.ok(await this.content.adminCreatePost(body), "文章已创建");
+  async createPost(@Body() body: Record<string, unknown>, @Req() req: { user?: { sub: string } }) {
+    return this.response.ok(await this.content.adminCreatePost(body, req.user!.sub), "文章已创建");
   }
 
   @Get("posts/:id")
@@ -62,8 +62,8 @@ export class AdminController {
   }
 
   @Post("projects")
-  async createProject(@Body() body: Record<string, unknown>) {
-    return this.response.ok(await this.content.adminCreateProject(body), "项目已创建");
+  async createProject(@Body() body: Record<string, unknown>, @Req() req: { user?: { sub: string } }) {
+    return this.response.ok(await this.content.adminCreateProject(body, req.user!.sub), "项目已创建");
   }
 
   @Get("projects/:id")

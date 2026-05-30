@@ -7,6 +7,7 @@ import { clientKey } from "../utils/client-key";
 interface RequestLike {
   ip?: string;
   socket?: { remoteAddress?: string };
+  headers?: { authorization?: string; "user-agent"?: string };
 }
 
 @Controller("public")
@@ -45,7 +46,7 @@ export class PublicController {
   @Post("posts/:slug/like")
   async likePost(@Param("slug") slug: string, @Req() req: RequestLike) {
     await this.rateLimit.assertWithinLimit(`public:like:${clientKey(req)}:${slug}`, 30, 60);
-    return this.response.ok(await this.content.likePost(slug));
+    return this.response.ok(await this.content.likePost(slug, req.ip));
   }
 
   @Get("projects")
@@ -66,7 +67,7 @@ export class PublicController {
   @Post("comments")
   async createComment(@Body() body: Record<string, string | null>, @Req() req: RequestLike) {
     await this.rateLimit.assertWithinLimit(`public:comment:${clientKey(req)}`, 5, 60);
-    return this.response.ok(await this.content.createComment(body), "评论已提交，审核后可见");
+    return this.response.ok(await this.content.createComment(body, { ip: req.ip, userAgent: req.headers?.["user-agent"] }), "评论已提交，审核后可见");
   }
 
   @Get("messages")
@@ -77,13 +78,13 @@ export class PublicController {
   @Post("messages")
   async createMessage(@Body() body: Record<string, string>, @Req() req: RequestLike) {
     await this.rateLimit.assertWithinLimit(`public:message:${clientKey(req)}`, 5, 60);
-    return this.response.ok(await this.content.createMessage(body), "留言已提交，审核后可见");
+    return this.response.ok(await this.content.createMessage(body, { ip: req.ip, userAgent: req.headers?.["user-agent"] }), "留言已提交，审核后可见");
   }
 
   @Post("contact")
   async contact(@Body() body: Record<string, string>, @Req() req: RequestLike) {
     await this.rateLimit.assertWithinLimit(`public:contact:${clientKey(req)}`, 3, 300);
-    await this.content.createContact(body);
+    await this.content.createContact(body, { ip: req.ip, userAgent: req.headers?.["user-agent"] });
     return this.response.ok({ ok: true }, "联系表单已提交，我会尽快回复");
   }
 

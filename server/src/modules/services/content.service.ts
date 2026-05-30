@@ -185,10 +185,17 @@ export class ContentService {
     return { post: this.formatPost(post), prevPost: prev, nextPost: next };
   }
 
-  async likePost(slug: string) {
+  async likePost(slug: string, ip?: string) {
     if (MOCK) { const post = this.mock.posts.find((p) => p.slug === slug); if (!post) throw new NotFoundException("文章不存在"); post.likeCount += 1; return { likeCount: post.likeCount }; }
     const post = await this.prisma.post.findUnique({ where: { slug } }); if (!post) throw new NotFoundException("文章不存在");
-    await this.prisma.post.update({ where: { id: post.id }, data: { likeCount: { increment: 1 } } }); return { likeCount: post.likeCount + 1 };
+    const ipHash = ip ? crypto.createHash("sha256").update(ip).digest("hex") : "anonymous";
+    const existing = await this.prisma.postLike.findUnique({ where: { postId_ipHash: { postId: post.id, ipHash } } });
+    if (existing) return { likeCount: post.likeCount, alreadyLiked: true };
+    await this.prisma.$transaction([
+      this.prisma.postLike.create({ data: { postId: post.id, ipHash } }),
+      this.prisma.post.update({ where: { id: post.id }, data: { likeCount: { increment: 1 } } }),
+    ]);
+    return { likeCount: post.likeCount + 1 };
   }
 
   // ==================== Projects ====================
@@ -220,9 +227,9 @@ export class ContentService {
     return this.prisma.comment.findMany({ where: { postId, status: "approved", deletedAt: null }, orderBy: { createdAt: "asc" } });
   }
 
-  async createComment(payload: Record<string, string | null>) {
+  async createComment(payload: Record<string, string | null>, meta?: { ip?: string; userAgent?: string }) {
     if (MOCK) { const c = { id: `cm-${Date.now()}`, postId: String(payload.postId), parentId: payload.parentId ?? null, authorName: String(payload.authorName), authorEmail: String(payload.authorEmail), authorAvatar: `https://www.gravatar.com/avatar/${crypto.createHash("md5").update(String(payload.authorEmail).trim().toLowerCase()).digest("hex")}?d=mp`, content: String(payload.content), status: "pending" as const, likeCount: 0, createdAt: new Date().toISOString() }; this.mock.comments.push(c); return c; }
-    return this.prisma.comment.create({ data: { postId: String(payload.postId), parentId: payload.parentId ?? null, authorName: String(payload.authorName), authorEmail: String(payload.authorEmail), authorAvatar: `https://www.gravatar.com/avatar/${crypto.createHash("md5").update(String(payload.authorEmail).trim().toLowerCase()).digest("hex")}?d=mp`, content: String(payload.content), status: "pending" } });
+    return this.prisma.comment.create({ data: { postId: String(payload.postId), parentId: payload.parentId ?? null, authorName: String(payload.authorName), authorEmail: String(payload.authorEmail), authorAvatar: `https://www.gravatar.com/avatar/${crypto.createHash("md5").update(String(payload.authorEmail).trim().toLowerCase()).digest("hex")}?d=mp`, content: String(payload.content), status: "pending", ipAddress: meta?.ip ?? null, userAgent: meta?.userAgent ?? null } });
   }
 
   // ==================== Messages ====================
@@ -232,16 +239,16 @@ export class ContentService {
     return this.prisma.message.findMany({ where: { status: "approved", deletedAt: null }, orderBy: { createdAt: "desc" } });
   }
 
-  async createMessage(payload: Record<string, string>) {
+  async createMessage(payload: Record<string, string>, meta?: { ip?: string; userAgent?: string }) {
     if (MOCK) { const m = { id: `m-${Date.now()}`, authorName: payload.authorName, content: payload.content, status: "pending" as const, likeCount: 0, createdAt: new Date().toISOString() }; this.mock.messages.push(m); return m; }
-    return this.prisma.message.create({ data: { authorName: payload.authorName, authorEmail: payload.authorEmail ?? null, content: payload.content, status: "pending" } });
+    return this.prisma.message.create({ data: { authorName: payload.authorName, authorEmail: payload.authorEmail ?? null, content: payload.content, status: "pending", ipAddress: meta?.ip ?? null, userAgent: meta?.userAgent ?? null } });
   }
 
   // ==================== Contact & Search & Stats ====================
 
-  async createContact(payload: Record<string, string>) {
+  async createContact(payload: Record<string, string>, meta?: { ip?: string; userAgent?: string }) {
     if (MOCK) return { id: "ct-1", name: payload.name, email: payload.email, subject: payload.subject, message: payload.message };
-    return this.prisma.contactSubmission.create({ data: { name: payload.name, email: payload.email, subject: payload.subject, message: payload.message } });
+    return this.prisma.contactSubmission.create({ data: { name: payload.name, email: payload.email, subject: payload.subject, message: payload.message, ipAddress: meta?.ip ?? null, userAgent: meta?.userAgent ?? null } });
   }
 
   async search(q = "") {
@@ -275,11 +282,11 @@ export class ContentService {
     const post = await this.prisma.post.findUnique({ where: { id }, include: { category: true, tags: { include: { tag: true } } } }); if (!post) throw new NotFoundException("文章不存在"); return this.formatPost(post);
   }
 
-  async adminCreatePost(data: Record<string, unknown>) {
+  async adminCreatePost(data: Record<string, unknown>, adminId: string) {
     if (MOCK) { const p = { id: `p-${Date.now()}`, title: String(data.title), slug: (data.slug as string) || this.generateSlug(String(data.title)), excerpt: (data.excerpt as string) ?? null, content: String(data.content ?? ""), coverImageUrl: (data.coverImageUrl as string) ?? null, categoryId: (data.categoryId as string) ?? "c1", tagIds: (data.tagIds as string[]) ?? [], status: (data.status as string) ?? "draft", isFeatured: Boolean(data.isFeatured), allowComment: data.allowComment !== false, viewCount: 0, likeCount: 0, commentCount: 0, readingTime: Math.ceil(String(data.content ?? "").length / 500), publishedAt: data.status === "published" ? new Date().toISOString() : null } as MockPost; this.mock.posts.unshift(p); return this.formatMockPost(p); }
     let slug = (data.slug as string) || this.generateSlug(String(data.title)); const existing = await this.prisma.post.findUnique({ where: { slug } }); if (existing) slug = `${slug}-${Date.now()}`;
     const tagIds = (data.tagIds as string[]) ?? [];
-    return this.formatPost(await this.prisma.post.create({ data: { authorId: String(data.authorId), categoryId: (data.categoryId as string) ?? null, title: String(data.title), slug, excerpt: (data.excerpt as string) ?? null, content: String(data.content ?? ""), coverImageUrl: (data.coverImageUrl as string) ?? null, status: (data.status as string) ?? "draft", isFeatured: Boolean(data.isFeatured), allowComment: data.allowComment !== false, readingTime: Math.ceil(String(data.content ?? "").length / 500), publishedAt: data.status === "published" ? new Date() : null, tags: tagIds.length > 0 ? { create: tagIds.map((tid) => ({ tagId: tid })) } : undefined }, include: { category: true, tags: { include: { tag: true } } } }));
+    return this.formatPost(await this.prisma.post.create({ data: { authorId: adminId, categoryId: (data.categoryId as string) ?? null, title: String(data.title), slug, excerpt: (data.excerpt as string) ?? null, content: String(data.content ?? ""), coverImageUrl: (data.coverImageUrl as string) ?? null, status: (data.status as string) ?? "draft", isFeatured: Boolean(data.isFeatured), allowComment: data.allowComment !== false, readingTime: Math.ceil(String(data.content ?? "").length / 500), publishedAt: data.status === "published" ? new Date() : null, tags: tagIds.length > 0 ? { create: tagIds.map((tid) => ({ tagId: tid })) } : undefined }, include: { category: true, tags: { include: { tag: true } } } }));
   }
 
   async adminUpdatePost(id: string, data: Record<string, unknown>) {
@@ -303,11 +310,11 @@ export class ContentService {
     const p = await this.prisma.project.findUnique({ where: { id }, include: { tags: { include: { tag: true } } } }); if (!p) throw new NotFoundException("项目不存在"); return this.formatProject(p);
   }
 
-  async adminCreateProject(data: Record<string, unknown>) {
+  async adminCreateProject(data: Record<string, unknown>, adminId: string) {
     if (MOCK) { const p = { id: `proj-${Date.now()}`, title: String(data.title), slug: (data.slug as string) || this.generateSlug(String(data.title)), description: String(data.description ?? ""), type: (data.type as string) ?? "personal", coverImageUrl: (data.coverImageUrl as string) ?? null, screenshots: [], techStack: (data.techStack as string[]) ?? [], features: (data.features as string[]) ?? [], highlights: (data.highlights as Array<{ title: string; content: string }>) ?? [], demoUrl: (data.demoUrl as string) ?? null, githubUrl: (data.githubUrl as string) ?? null, isFeatured: Boolean(data.isFeatured), viewCount: 0 } as MockProject; this.mock.projects.push(p); return this.formatMockProject(p); }
     let slug = (data.slug as string) || this.generateSlug(String(data.title)); const ex = await this.prisma.project.findUnique({ where: { slug } }); if (ex) slug = `${slug}-${Date.now()}`;
     const tagIds = (data.tagIds as string[]) ?? [];
-    return this.formatProject(await this.prisma.project.create({ data: { authorId: String(data.authorId), title: String(data.title), slug, description: String(data.description ?? ""), type: String(data.type ?? "personal"), coverImageUrl: (data.coverImageUrl as string) ?? null, techStack: (data.techStack as object) ?? [], features: (data.features as object) ?? [], highlights: (data.highlights as object) ?? [], demoUrl: (data.demoUrl as string) ?? null, githubUrl: (data.githubUrl as string) ?? null, isFeatured: Boolean(data.isFeatured), tags: tagIds.length > 0 ? { create: tagIds.map((tid) => ({ tagId: tid })) } : undefined }, include: { tags: { include: { tag: true } } } }));
+    return this.formatProject(await this.prisma.project.create({ data: { authorId: adminId, title: String(data.title), slug, description: String(data.description ?? ""), type: String(data.type ?? "personal"), coverImageUrl: (data.coverImageUrl as string) ?? null, techStack: (data.techStack as object) ?? [], features: (data.features as object) ?? [], highlights: (data.highlights as object) ?? [], demoUrl: (data.demoUrl as string) ?? null, githubUrl: (data.githubUrl as string) ?? null, isFeatured: Boolean(data.isFeatured), tags: tagIds.length > 0 ? { create: tagIds.map((tid) => ({ tagId: tid })) } : undefined }, include: { tags: { include: { tag: true } } } }));
   }
 
   async adminUpdateProject(id: string, data: Record<string, unknown>) {
@@ -356,7 +363,7 @@ export class ContentService {
 
   async adminListTags() { return MOCK ? this.mock.tags : this.prisma.tag.findMany({ orderBy: { name: "asc" } }); }
   async adminCreateTag(data: Record<string, unknown>) { if (MOCK) { const t = { id: `t-${Date.now()}`, name: String(data.name), slug: String(data.slug), color: (data.color as string) ?? "#22d3ee" }; this.mock.tags.push(t); return t; } return this.prisma.tag.create({ data: { name: String(data.name), slug: String(data.slug), color: (data.color as string) ?? null } }); }
-  async adminUpdateTag(id: string, data: Record<string, unknown>) { if (MOCK) { const t = this.mock.tags.find((t) => t.id === id); if (t) Object.assign(t, data); return t; } return this.prisma.tag.update({ where: { id }, data: { name: data.name as string | undefined, color: data.color as string | undefined } }); }
+  async adminUpdateTag(id: string, data: Record<string, unknown>) { if (MOCK) { const t = this.mock.tags.find((t) => t.id === id); if (t) Object.assign(t, data); return t; } return this.prisma.tag.update({ where: { id }, data: { name: data.name as string | undefined, slug: data.slug as string | undefined, color: data.color as string | undefined, description: data.description as string | undefined } }); }
   async adminDeleteTag(id: string) { if (MOCK) return { deleted: true }; await this.prisma.tag.delete({ where: { id } }); return { deleted: true }; }
 
   async adminListFriendLinks() { return MOCK ? this.mock.friendLinks : this.prisma.friendLink.findMany({ orderBy: { sortOrder: "asc" } }); }

@@ -37,7 +37,7 @@ export class RateLimitService implements OnModuleDestroy {
 
   async assertWithinLimit(key: string, limit: number, windowSeconds: number) {
     const count = this.redis
-      ? await this.hitRedis(key, windowSeconds).catch(() => this.hitMemory(key, windowSeconds))
+      ? await this.hitRedis(key, windowSeconds).catch((err) => { console.warn(`[RateLimit] Redis failed for key "${key}", falling back to in-memory:`, err.message); return this.hitMemory(key, windowSeconds); })
       : this.hitMemory(key, windowSeconds);
 
     if (count > limit) {

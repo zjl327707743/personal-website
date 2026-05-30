@@ -4,6 +4,7 @@ import { ConfigService } from "@nestjs/config";
 import { NestFactory } from "@nestjs/core";
 import helmet from "helmet";
 import { AppModule } from "./modules/app.module";
+import { AllExceptionsFilter } from "./modules/filters/all-exceptions.filter";
 
 async function bootstrap() {
   // Fail fast if JWT_SECRET is not configured
@@ -28,6 +29,7 @@ async function bootstrap() {
     credentials: true,
     maxAge: 86400,
   });
+  app.useGlobalFilters(new AllExceptionsFilter());
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
