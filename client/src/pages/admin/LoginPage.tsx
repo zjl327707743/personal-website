@@ -6,7 +6,7 @@ import { useAuthStore } from "../../stores/authStore";
 export function LoginPage() {
   const navigate = useNavigate();
   const login = useAuthStore((state) => state.login);
-  const [form, setForm] = useState({ username: "carlo", password: "changeme" });
+  const [form, setForm] = useState({ username: "", password: "" });
   const [error, setError] = useState("");
 
   return (

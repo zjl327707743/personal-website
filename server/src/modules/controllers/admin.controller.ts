@@ -1,8 +1,10 @@
-import { Body, Controller, Delete, Get, Inject, Param, Patch, Post, Query } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Inject, Param, Patch, Post, Query, UseGuards } from "@nestjs/common";
+import { JwtAuthGuard } from "../guards/jwt-auth.guard";
 import { ContentService } from "../services/content.service";
 import { ResponseService } from "../services/response.service";
 
 @Controller("admin")
+@UseGuards(JwtAuthGuard)
 export class AdminController {
   constructor(
     @Inject(ContentService)

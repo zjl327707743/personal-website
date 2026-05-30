@@ -16,6 +16,7 @@ export class RateLimitService implements OnModuleDestroy {
   private readonly prefix: string;
   private readonly redis?: Redis;
   private readonly memory = new Map<string, MemoryEntry>();
+  private readonly cleanupTimer: ReturnType<typeof setInterval>;
 
   constructor(options: RateLimitOptions = {}) {
     const redisUrl = options.redisUrl ?? process.env.REDIS_URL;
@@ -27,8 +28,11 @@ export class RateLimitService implements OnModuleDestroy {
         lazyConnect: true,
         maxRetriesPerRequest: 1,
       });
-      this.redis.on("error", () => undefined);
+      this.redis.on("error", (err) => console.error("Redis error:", err.message));
     }
+
+    // Clean expired in-memory entries every 60 seconds
+    this.cleanupTimer = setInterval(() => this.cleanupExpired(), 60_000);
   }
 
   async assertWithinLimit(key: string, limit: number, windowSeconds: number) {
@@ -42,6 +46,7 @@ export class RateLimitService implements OnModuleDestroy {
   }
 
   async onModuleDestroy() {
+    clearInterval(this.cleanupTimer);
     this.redis?.disconnect();
   }
 
@@ -66,6 +71,15 @@ export class RateLimitService implements OnModuleDestroy {
 
     current.count += 1;
     return current.count;
+  }
+
+  private cleanupExpired() {
+    const now = Date.now();
+    for (const [key, entry] of this.memory) {
+      if (entry.expiresAt <= now) {
+        this.memory.delete(key);
+      }
+    }
   }
 
   private formatKey(key: string) {

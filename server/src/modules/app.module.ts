@@ -15,7 +15,7 @@ import { ResponseService } from "./services/response.service";
     PrismaModule,
     JwtModule.register({
       global: true,
-      secret: process.env.JWT_SECRET ?? "dev_jwt_secret_key_please_change_in_production",
+      secret: process.env.JWT_SECRET!,
       signOptions: { expiresIn: Number(process.env.JWT_ACCESS_EXPIRY_SECONDS ?? 900) },
     }),
   ],

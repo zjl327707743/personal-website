@@ -6,8 +6,19 @@ import helmet from "helmet";
 import { AppModule } from "./modules/app.module";
 
 async function bootstrap() {
+  // Fail fast if JWT_SECRET is not configured
+  if (!process.env.JWT_SECRET) {
+    console.error("FATAL: JWT_SECRET environment variable is required");
+    process.exit(1);
+  }
+
   const app = await NestFactory.create(AppModule);
   const config = app.get(ConfigService);
+
+  // Trust the first proxy hop (Nginx) so req.ip reflects the real client IP
+  const expressApp = app.getHttpAdapter().getInstance();
+  expressApp.set("trust proxy", 1);
+
   app.setGlobalPrefix("api");
   app.use(helmet());
   app.enableCors({
@@ -21,11 +32,10 @@ async function bootstrap() {
     new ValidationPipe({
       whitelist: true,
       transform: true,
-      forbidUnknownValues: false,
+      forbidUnknownValues: true,
     }),
   );
   // Root redirect to API health
-  const expressApp = app.getHttpAdapter().getInstance();
   expressApp.get("/", (_req: unknown, res: { redirect: (url: string) => void }) => {
     res.redirect("/api/public/health");
   });

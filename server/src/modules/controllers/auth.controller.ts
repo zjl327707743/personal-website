@@ -1,21 +1,13 @@
-import { Body, Controller, Inject, Post, Req, UnauthorizedException } from "@nestjs/common";
+import { Body, Controller, Inject, Post, Req, UnauthorizedException, UseGuards } from "@nestjs/common";
+import { JwtAuthGuard } from "../guards/jwt-auth.guard";
 import { ContentService } from "../services/content.service";
 import { RateLimitService } from "../services/rate-limit.service";
 import { ResponseService } from "../services/response.service";
+import { clientKey } from "../utils/client-key";
 
 interface RequestLike {
   ip?: string;
-  headers?: Record<string, string | string[] | undefined>;
   socket?: { remoteAddress?: string };
-}
-
-function clientKey(req: RequestLike) {
-  const forwardedFor = req.headers?.["x-forwarded-for"];
-  const realIp = req.headers?.["x-real-ip"];
-  const raw = Array.isArray(forwardedFor)
-    ? forwardedFor[0]
-    : forwardedFor?.split(",")[0] ?? (Array.isArray(realIp) ? realIp[0] : realIp) ?? req.ip ?? req.socket?.remoteAddress ?? "unknown";
-  return raw.replace(/[^a-zA-Z0-9:._-]/g, "").slice(0, 80) || "unknown";
 }
 
 @Controller("auth")
@@ -36,12 +28,14 @@ export class AuthController {
   }
 
   @Post("refresh")
-  async refresh(@Body() body: { refreshToken: string }) {
+  async refresh(@Body() body: { refreshToken: string }, @Req() req: RequestLike) {
     if (!body.refreshToken) throw new UnauthorizedException("缺少刷新令牌");
+    await this.rateLimit.assertWithinLimit(`auth:refresh:${clientKey(req)}`, 10, 60);
     return this.response.ok(await this.content.refresh(body.refreshToken));
   }
 
   @Post("logout")
+  @UseGuards(JwtAuthGuard)
   async logout(@Body() body: { refreshToken: string }) {
     if (body.refreshToken) {
       await this.content.revokeRefreshToken(body.refreshToken);

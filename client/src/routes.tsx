@@ -1,20 +1,33 @@
+import { lazy, Suspense } from "react";
 import { createBrowserRouter, Navigate } from "react-router-dom";
 import { PublicLayout } from "./components/layout/PublicLayout";
 import { AdminLayout } from "./components/layout/AdminLayout";
 import { useAuthStore } from "./stores/authStore";
-import { HomePage } from "./pages/public/HomePage";
-import { AboutPage } from "./pages/public/AboutPage";
-import { BlogPage } from "./pages/public/BlogPage";
-import { PostDetailPage } from "./pages/public/PostDetailPage";
-import { ProjectsPage } from "./pages/public/ProjectsPage";
-import { ProjectDetailPage } from "./pages/public/ProjectDetailPage";
-import { ContactPage } from "./pages/public/ContactPage";
-import { GuestbookPage } from "./pages/public/GuestbookPage";
-import { StatsDashboard } from "./pages/public/StatsDashboard";
-import { LoginPage } from "./pages/admin/LoginPage";
-import { DashboardPage } from "./pages/admin/DashboardPage";
-import { ResourcePage } from "./pages/admin/ResourcePage";
-import { PostEditorPage } from "./pages/admin/PostEditorPage";
+
+// Public pages — lazy loaded
+const HomePage = lazy(() => import("./pages/public/HomePage").then((m) => ({ default: m.HomePage })));
+const AboutPage = lazy(() => import("./pages/public/AboutPage").then((m) => ({ default: m.AboutPage })));
+const BlogPage = lazy(() => import("./pages/public/BlogPage").then((m) => ({ default: m.BlogPage })));
+const PostDetailPage = lazy(() => import("./pages/public/PostDetailPage").then((m) => ({ default: m.PostDetailPage })));
+const ProjectsPage = lazy(() => import("./pages/public/ProjectsPage").then((m) => ({ default: m.ProjectsPage })));
+const ProjectDetailPage = lazy(() => import("./pages/public/ProjectDetailPage").then((m) => ({ default: m.ProjectDetailPage })));
+const ContactPage = lazy(() => import("./pages/public/ContactPage").then((m) => ({ default: m.ContactPage })));
+const GuestbookPage = lazy(() => import("./pages/public/GuestbookPage").then((m) => ({ default: m.GuestbookPage })));
+const StatsDashboard = lazy(() => import("./pages/public/StatsDashboard").then((m) => ({ default: m.StatsDashboard })));
+
+// Admin pages — lazy loaded
+const LoginPage = lazy(() => import("./pages/admin/LoginPage").then((m) => ({ default: m.LoginPage })));
+const DashboardPage = lazy(() => import("./pages/admin/DashboardPage").then((m) => ({ default: m.DashboardPage })));
+const ResourcePage = lazy(() => import("./pages/admin/ResourcePage").then((m) => ({ default: m.ResourcePage })));
+const PostEditorPage = lazy(() => import("./pages/admin/PostEditorPage").then((m) => ({ default: m.PostEditorPage })));
+
+function PageLoader() {
+  return (
+    <div style={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: "50vh" }}>
+      <p style={{ opacity: 0.5 }}>加载中...</p>
+    </div>
+  );
+}
 
 function ProtectedRoute() {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
@@ -23,7 +36,11 @@ function ProtectedRoute() {
 
 export const router = createBrowserRouter([
   {
-    element: <PublicLayout />,
+    element: (
+      <Suspense fallback={<PageLoader />}>
+        <PublicLayout />
+      </Suspense>
+    ),
     children: [
       { path: "/", element: <HomePage /> },
       { path: "/about", element: <AboutPage /> },
@@ -38,11 +55,19 @@ export const router = createBrowserRouter([
   },
   {
     path: "/admin/login",
-    element: <LoginPage />,
+    element: (
+      <Suspense fallback={<PageLoader />}>
+        <LoginPage />
+      </Suspense>
+    ),
   },
   {
     path: "/admin",
-    element: <ProtectedRoute />,
+    element: (
+      <Suspense fallback={<PageLoader />}>
+        <ProtectedRoute />
+      </Suspense>
+    ),
     children: [
       { index: true, element: <DashboardPage /> },
       { path: "posts", element: <ResourcePage title="文章管理" resource="posts" /> },

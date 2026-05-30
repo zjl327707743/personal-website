@@ -8,6 +8,8 @@
   ],
   "scripts": {
     "dev": "concurrently \"npm run dev:client\" \"npm run dev:server\"",
+    "dev:status": "bash scripts/dev-status.sh",
+    "dev:stop": "bash scripts/dev-stop.sh",
     "build": "npm run build:server && npm run build:client",
     "dev:client": "npm run dev --workspace client",
     "build:client": "npm run build --workspace client",

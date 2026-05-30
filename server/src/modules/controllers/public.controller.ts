@@ -2,20 +2,11 @@ import { Body, Controller, Get, Inject, Param, Post, Query, Req } from "@nestjs/
 import { ContentService } from "../services/content.service";
 import { RateLimitService } from "../services/rate-limit.service";
 import { ResponseService } from "../services/response.service";
+import { clientKey } from "../utils/client-key";
 
 interface RequestLike {
   ip?: string;
-  headers?: Record<string, string | string[] | undefined>;
   socket?: { remoteAddress?: string };
-}
-
-function clientKey(req: RequestLike) {
-  const forwardedFor = req.headers?.["x-forwarded-for"];
-  const realIp = req.headers?.["x-real-ip"];
-  const raw = Array.isArray(forwardedFor)
-    ? forwardedFor[0]
-    : forwardedFor?.split(",")[0] ?? (Array.isArray(realIp) ? realIp[0] : realIp) ?? req.ip ?? req.socket?.remoteAddress ?? "unknown";
-  return raw.replace(/[^a-zA-Z0-9:._-]/g, "").slice(0, 80) || "unknown";
 }
 
 @Controller("public")
