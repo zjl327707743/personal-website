@@ -27,7 +27,7 @@ function makeMockData(): MockData {
       subtitle: "我构建能让人眼前一亮的数字产品",
       bio: "我关注产品、工程与体验的交叉点，擅长用 React、Node.js、PostgreSQL 和云原生工具构建可靠、优雅、可持续演进的系统。",
       location: "Shanghai, China",
-      avatarUrl: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=600&q=80",
+      avatarUrl: "/avatar.jpg",
       resumeUrl: "/resume.pdf",
       socialLinks: { github: "https://github.com/zjl327707743", linkedin: "https://linkedin.com", twitter: "https://twitter.com" },
       skills: [

@@ -1,21 +1,19 @@
-FROM node:20-alpine AS builder
-WORKDIR /app
-COPY package.json package-lock.json* ./
-RUN npm install
-COPY . .
-RUN npx prisma generate
-RUN npm run build
-RUN npm prune --omit=dev
-
-FROM node:20-alpine AS runner
+FROM node:20-alpine
 WORKDIR /app
 ENV NODE_ENV=production
-RUN apk add --no-cache wget
-COPY --from=builder /app/node_modules ./node_modules
-COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/prisma ./prisma
-COPY --from=builder /app/package.json ./
+
+# Install production dependencies only
+COPY package.json ./
+RUN npm install --omit=dev && npm cache clean --force
+
+# Copy pre-built code and prisma schema
+COPY dist ./dist
+COPY prisma ./prisma
+
+# Generate Prisma client
+RUN npx prisma generate
+
 EXPOSE 3001
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-  CMD wget -qO- http://localhost:3001/api/public/health || exit 1
+  CMD node -e "fetch('http://localhost:3001/api/public/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"
 CMD ["sh", "-c", "npx prisma migrate deploy && node dist/main.js"]

@@ -1,11 +1,6 @@
 import { HttpException, HttpStatus, Injectable, OnModuleDestroy } from "@nestjs/common";
 import Redis from "ioredis";
 
-interface RateLimitOptions {
-  redisUrl?: string;
-  prefix?: string;
-}
-
 interface MemoryEntry {
   count: number;
   expiresAt: number;
@@ -18,9 +13,9 @@ export class RateLimitService implements OnModuleDestroy {
   private readonly memory = new Map<string, MemoryEntry>();
   private readonly cleanupTimer: ReturnType<typeof setInterval>;
 
-  constructor(options: RateLimitOptions = {}) {
-    const redisUrl = options.redisUrl ?? process.env.REDIS_URL;
-    this.prefix = options.prefix ?? process.env.RATE_LIMIT_PREFIX ?? "personal-website";
+  constructor() {
+    const redisUrl = process.env.REDIS_URL;
+    this.prefix = process.env.RATE_LIMIT_PREFIX ?? "personal-website";
 
     if (redisUrl) {
       this.redis = new Redis(redisUrl, {
